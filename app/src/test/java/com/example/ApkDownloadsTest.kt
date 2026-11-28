@@ -17,7 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], packageName = BuildConfig.APPLICATION_ID)
 class ApkDownloadsTest {
     private val context get() = ApplicationProvider.getApplicationContext<Context>()
     private val release = AppRelease("9.0.0", 9_000_000, "https://github.com/owner/repo/releases/download/v9.0.0/ppvst-tv-v9.0.0.apk", 1024)
@@ -48,6 +48,7 @@ class ApkDownloadsTest {
         val queued = downloads.begin(release)
         downloads.file(queued).apply { parentFile?.mkdirs(); writeText("fixture") }
         val intent = downloads.installIntent(queued)
+        assertEquals(BuildConfig.APPLICATION_ID, context.packageName)
         assertEquals("content", intent.data?.scheme)
         assertEquals("${context.packageName}.updates", intent.data?.authority)
         assertEquals(ApkDownloads.APK_TYPE, intent.type)
