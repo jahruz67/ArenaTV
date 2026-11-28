@@ -43,20 +43,20 @@ class ApkDownloadsTest {
         assertFalse(ApkDownloads(context).consumePermissionWait())
     }
 
-    @Test fun `installer receives a content URI for a private update file`() {
+    @Test fun `installer receives a content URI and provider blocks other private files`() {
         val downloads = ApkDownloads(context)
         val queued = downloads.begin(release)
         downloads.file(queued).apply { parentFile?.mkdirs(); writeText("fixture") }
         val intent = downloads.installIntent(queued)
         assertEquals("content", intent.data?.scheme)
-        assertEquals("${context.packageName}.updates", intent.data?.authority)
+        assertEquals("${BuildConfig.APPLICATION_ID}.updates", intent.data?.authority)
         assertEquals(ApkDownloads.APK_TYPE, intent.type)
         assertNotNull(intent.clipData)
         assertTrue(intent.flags and android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
-    }
-
-    @Test(expected = IllegalArgumentException::class)
-    fun `update provider cannot expose other private app files`() {
-        FileProvider.getUriForFile(context, "${context.packageName}.updates", File(context.filesDir, "unrelated-private-file"))
+        assertTrue(
+            runCatching {
+                FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.updates", File(context.filesDir, "unrelated-private-file"))
+            }.exceptionOrNull() is IllegalArgumentException,
+        )
     }
 }
