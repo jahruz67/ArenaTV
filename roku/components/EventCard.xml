@@ -2,13 +2,33 @@
 <component name="EventCard" extends="Group">
     <interface>
         <field id="itemContent" type="node" onChange="onContentChanged" />
+        <field id="focusPercent" type="float" onChange="onFocusChanged" />
+        <field id="rowFocusPercent" type="float" onChange="onFocusChanged" />
+        <field id="rowListHasFocus" type="boolean" onChange="onFocusChanged" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/EventCard.brs" />
     <children>
-        <Rectangle width="352" height="220" color="0x131C2EFF" />
-        <Poster width="352" height="150" uri="pkg:/images/event-fallback.jpg" loadDisplayMode="scaleToZoom" />
-        <Poster id="poster" width="352" height="150" loadDisplayMode="scaleToZoom" />
-        <Label id="title" translation="[12,154]" width="328" height="36" font="font:SmallBoldSystemFont" color="0xF8FAFCFF" />
-        <Label id="status" translation="[12,190]" width="328" height="26" font="font:SmallSystemFont" color="0x00E5FFFF" />
+        <Poster width="320" height="236" uri="pkg:/images/ui/card.png" />
+        <Poster width="320" height="180" uri="pkg:/images/event-fallback.jpg" loadDisplayMode="scaleToZoom" />
+        <Poster id="poster" width="320" height="180" loadDisplayMode="scaleToZoom" />
+        <Poster width="320" height="180" uri="pkg:/images/ui/card-shade.png" />
+        <Poster width="320" height="236" uri="pkg:/images/ui/card-mask.png" />
+        <Poster id="badge" translation="[12,12]" width="94" height="28" uri="pkg:/images/ui/badge.png" loadDisplayMode="scaleToFill" />
+        <Label id="status" translation="[12,12]" width="94" height="28" horizAlign="center" vertAlign="center">
+            <Font role="font" uri="pkg:/fonts/jetbrains_mono.ttf" size="13" />
+        </Label>
+        <Label id="sources" translation="[156,12]" width="150" height="28" horizAlign="right" color="{{theme.textPrimary}}">
+            <Font role="font" uri="pkg:/fonts/jetbrains_mono.ttf" size="12" />
+        </Label>
+        <Label id="viewers" translation="[12,148]" width="290" height="24" color="{{theme.textPrimary}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="13" />
+        </Label>
+        <Label id="title" translation="[12,186]" width="296" height="24" color="{{theme.textPrimary}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="18" />
+        </Label>
+        <Label id="subtitle" translation="[12,212]" width="296" height="20" color="{{theme.textSecondary}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="14" />
+        </Label>
+        <Poster id="focusRing" width="320" height="236" uri="pkg:/images/ui/card-focus.png" opacity="0" />
     </children>
 </component>

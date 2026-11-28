@@ -75,7 +75,7 @@ function PpvSchedule(event as object) as string
     date = CreateObject("roDateTime")
     date.FromSeconds(Int(starts))
     date.ToLocalTime()
-    return date.AsDateString("short-date") + " " + date.AsTimeString("short-h24")
+    return date.AsDateString("short-date") + " " + date.AsTimeStringLoc("short-h24")
 end function
 
 sub PpvAddSource(content as object, source as object, seen as object, fallback as string)
@@ -108,8 +108,38 @@ function PpvMapEvent(event as object, category as object, now as double) as obje
     status = PpvStatus(event, category, now)
     item.live = status = "LIVE" or status = "24/7"
     categoryName = PpvText(event.category_name, PpvText(category.category, "Sports"))
-    item.description = status + " | " + categoryName + Chr(10) + PpvSchedule(event)
-    item.AddFields({ statusText: status })
+    schedule = PpvSchedule(event)
+    if status = "24/7" then schedule = "Always on"
+    league = PpvText(event.tag, categoryName)
+    subtitle = league
+    if status = "UPCOMING" then subtitle = subtitle + " | " + schedule
+    if status = "LIVE" or status = "24/7"
+        broadcaster = PpvText(event.source_tag)
+        if broadcaster <> "" then subtitle = subtitle + " | " + broadcaster
+    end if
+    if status = "ENDED" then subtitle = subtitle + " | Ended"
+    key = PpvText(event.uri_name, item.title)
+    if event.id <> invalid then key = PpvNumber(event.id).ToStr()
+    color = "{{theme.ended}}"
+    ink = "{{theme.textPrimary}}"
+    if status = "LIVE" then color = "{{theme.primary}}"
+    if status = "UPCOMING"
+        color = "{{theme.upcoming}}"
+        ink = "{{theme.background}}"
+    else if status = "24/7"
+        color = "{{theme.secondary}}"
+        ink = "{{theme.onSecondary}}"
+    end if
+    viewerText = ""
+    if item.live and PpvNumber(event.viewers) > 0 then viewerText = PpvNumber(event.viewers).ToStr() + " watching"
+    item.description = status + " | " + categoryName + Chr(10) + schedule
+    item.AddFields({
+        statusText: status, statusColor: color, statusInk: ink,
+        eventKey: key, categoryName: categoryName, leagueText: league,
+        subtitleText: subtitle, scheduleText: schedule, viewerText: viewerText,
+        sourceCount: 0, isFavorite: false,
+        searchText: LCase(item.title + " " + categoryName + " " + league + " " + PpvText(event.source_tag))
+    })
     seen = {}
     PpvAddSource(item, event, seen, "Primary stream")
     if Type(event.substreams) = "roArray"
@@ -117,7 +147,7 @@ function PpvMapEvent(event as object, category as object, now as double) as obje
             if Type(source) = "roAssociativeArray" then PpvAddSource(item, source, seen, "Alternate stream")
         end for
     end if
-    if item.GetChildCount() = 0 then item.statusText = status + " | No sources"
+    item.sourceCount = item.GetChildCount()
     return item
 end function
 

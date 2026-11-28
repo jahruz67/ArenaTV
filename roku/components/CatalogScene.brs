@@ -1,5 +1,5 @@
 sub init()
-    m.top.backgroundColor = "0x0B111EFF"
+    m.top.backgroundColor = "{{theme.background}}"
     m.top.backgroundUri = ""
     m.rows = m.top.FindNode("rows")
     m.status = m.top.FindNode("status")
@@ -16,6 +16,8 @@ sub init()
     m.bridgeUrl = ""
     m.resumeAfterSetup = false
     m.settings = CreateObject("roRegistrySection", "PpvPlayback")
+    m.catalogDirty = false
+    initBrowse()
     m.rows.ObserveField("rowItemSelected", "onEventSelected")
     m.video.ObserveField("state", "onVideoStateChanged")
     m.task.ObserveField("result", "onCatalogReady")
@@ -23,11 +25,11 @@ sub init()
     m.top.SetFocus(true)
     config = ParseJson(ReadAsciiFile("pkg:/config.json"))
     if Type(config) <> "roAssociativeArray"
-        m.status.text = "Unable to read config.json. Repackage the channel with a valid apiUrl."
+        m.status.text = "Unable to read app settings. Rebuild the Roku ZIP."
         return
     end if
     if GetInterface(config.apiUrl, "ifString") = invalid
-        m.status.text = "Set apiUrl in config.json and repackage the channel."
+        m.status.text = "Set the catalog API in shared/app.properties and rebuild."
         return
     end if
     m.task.apiUrl = config.apiUrl
@@ -40,47 +42,40 @@ end sub
 sub refreshCatalog()
     if m.pending or m.video.visible or m.top.dialog <> invalid then return
     if m.task.apiUrl = ""
-        m.status.text = "Set a valid apiUrl in config.json and repackage the channel."
+        m.status.text = "Set the catalog API in shared/app.properties and rebuild."
         return
     end if
     m.pending = true
     m.status.text = "Refreshing events..."
+    updateBrowseFocus()
     m.task.control = "RUN"
 end sub
 
 sub onCatalogReady()
     m.pending = false
+    updateBrowseFocus()
     catalog = m.task.result
     if catalog = invalid then return
     if catalog.errorMessage <> ""
         m.status.text = catalog.errorMessage
-        if m.rows.content <> invalid then m.status.text = "Showing previous schedule. " + catalog.errorMessage
+        if m.catalog <> invalid
+            m.status.text = "Showing previous schedule. " + catalog.errorMessage
+        else
+            m.top.FindNode("heroTitle").text = "The schedule is taking a break."
+            m.top.FindNode("heroMeta").text = "Select Refresh to try again, or open Settings."
+            m.top.FindNode("emptyTitle").text = "Unable to load events"
+            m.top.FindNode("emptyHint").text = catalog.errorMessage
+        end if
         return
     end if
-    ' Keep the current selection and playing source stable until the user returns.
+    m.catalog = catalog
+    applyFavorites()
     if m.video.visible or m.top.dialog <> invalid
-        m.status.text = "Refresh deferred while an event is open. Press * to refresh when browsing."
+        m.catalogDirty = true
         return
     end if
-    focused = m.rows.rowItemFocused
-    m.rows.content = catalog
-    if catalog.GetChildCount() = 0
-        m.status.text = "No events are currently listed. Press * to refresh."
-        m.top.SetFocus(true)
-        return
-    end if
-    if focused.Count() = 2
-        rowIndex = focused[0]
-        if rowIndex < 0 then rowIndex = 0
-        if rowIndex >= catalog.GetChildCount() then rowIndex = catalog.GetChildCount() - 1
-        itemIndex = focused[1]
-        if itemIndex < 0 then itemIndex = 0
-        if itemIndex >= catalog.GetChild(rowIndex).GetChildCount() then itemIndex = 0
-        m.rows.jumpToRowItem = [rowIndex, itemIndex]
-    end if
-    m.status.text = catalog.eventCount.ToStr() + " events | " + catalog.playableCount.ToStr() + " with sources"
-    if m.bridgeUrl = "" then m.status.text = m.status.text + " | Press * to set up the playback bridge"
-    m.rows.SetFocus(true)
+    renderBrowse(true)
+    if not m.userNavigated then focusHero()
 end sub
 
 sub onEventSelected()
@@ -97,10 +92,14 @@ sub showSources()
         m.sourceChoices.Push(source)
         buttons.Push(source.title)
     end for
-    message = m.selectedEvent.description
+    message = m.selectedEvent.description + Chr(10) + m.selectedEvent.sourceCount.ToStr() + " available sources"
+    if m.selectedEvent.viewerText <> "" then message = message + " | " + m.selectedEvent.viewerText
     if buttons.Count() = 0
         message = message + Chr(10) + Chr(10) + "No sources are currently listed for this event. Refresh the schedule or select another event."
     end if
+    favoriteAction = "Add to favorites"
+    if m.favorites.DoesExist(m.selectedEvent.eventKey) then favoriteAction = "Remove from favorites"
+    buttons.Push(favoriteAction)
     buttons.Push("Back to events")
     showDialog(m.selectedEvent.title, message, buttons, "sources")
 end sub
@@ -137,11 +136,18 @@ sub onDialogButton()
     if choice < 0 then return
     mode = m.dialogMode
     enteredAddress = ""
-    if mode = "bridge" then enteredAddress = m.top.dialog.text
+    if mode = "bridge" or mode = "search" then enteredAddress = m.top.dialog.text
     closeDialog()
     if mode = "sources" and choice < m.sourceChoices.Count()
         m.currentSource = m.sourceChoices[choice]
         playSource()
+    else if mode = "sources" and choice = m.sourceChoices.Count()
+        toggleFavorite()
+        showSources()
+    else if mode = "search" and choice = 0
+        m.searchQuery = enteredAddress.Trim()
+        renderBrowse(false)
+        focusRows()
     else if mode = "error" and choice = 0
         playSource()
     else if mode = "error" and choice = 1
@@ -272,13 +278,17 @@ sub stopPlayback()
 end sub
 
 sub focusCatalog()
-    if m.rows.content <> invalid
-        if m.rows.content.GetChildCount() > 0
-            m.rows.SetFocus(true)
-            return
-        end if
+    if m.catalogDirty and not m.video.visible and m.top.dialog = invalid
+        m.catalogDirty = false
+        renderBrowse(true)
     end if
-    m.top.SetFocus(true)
+    if m.focusRegion = "nav"
+        focusNavigation()
+    else if m.focusRegion = "hero"
+        focusHero()
+    else
+        focusRows()
+    end if
 end sub
 
 sub onVideoStateChanged()
@@ -294,14 +304,18 @@ end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if key = "back" and m.video.visible
-        stopPlayback()
+    if m.video.visible
+        if key = "back"
+            stopPlayback()
+            return true
+        end if
+        return false
+    end if
+    if m.top.dialog <> invalid then return false
+    if key = "options"
+        m.userNavigated = true
+        showOptions()
         return true
     end if
-    if key = "options" and not m.video.visible
-        if m.top.dialog <> invalid then return false
-        showDialog("Options", "For embedded streams, start the playback bridge on your computer and enter its LAN address here.", ["Refresh events", "Playback bridge address", "Back"], "options")
-        return true
-    end if
-    return false
+    return handleBrowseKey(key)
 end function

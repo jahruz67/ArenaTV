@@ -35,6 +35,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.example.ui.theme.TvBackground
+import com.example.BuildConfig
 import com.example.ui.theme.TvBorderSubtle
 import com.example.ui.theme.TvFocusRing
 import com.example.ui.theme.TvPrimary
@@ -46,11 +47,11 @@ import com.example.ui.theme.TvTextPrimary
 import com.example.ui.theme.TvTextSecondary
 
 enum class TopNavTab(val label: String, val icon: ImageVector, val testTag: String) {
-    HOME("Home", Icons.Filled.Home, "nav_tab_home"),
-    CATEGORIES("Categories", Icons.Filled.Category, "nav_tab_categories"),
-    CHANNELS("24/7 TV", Icons.Filled.LiveTv, "nav_tab_channels"),
-    FAVORITES("Favorites", Icons.Filled.Bookmark, "nav_tab_favorites"),
-    SEARCH("Search", Icons.Filled.Search, "nav_tab_search"),
+    HOME(BuildConfig.PPV_NAV_HOME, Icons.Filled.Home, "nav_tab_home"),
+    CATEGORIES(BuildConfig.PPV_NAV_CATEGORIES, Icons.Filled.Category, "nav_tab_categories"),
+    CHANNELS(BuildConfig.PPV_NAV_CHANNELS, Icons.Filled.LiveTv, "nav_tab_channels"),
+    FAVORITES(BuildConfig.PPV_NAV_FAVORITES, Icons.Filled.Bookmark, "nav_tab_favorites"),
+    SEARCH(BuildConfig.PPV_NAV_SEARCH, Icons.Filled.Search, "nav_tab_search"),
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -61,6 +62,7 @@ fun TvTopBar(
     onSelectTab: (TopNavTab) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    updateAction: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -81,7 +83,7 @@ fun TvTopBar(
                     .background(TvPrimary),
             )
             Text(
-                text = "PPV.st",
+                text = BuildConfig.PPV_BRAND_NAME,
                 style = MaterialTheme.typography.titleLarge,
                 color = TvTextPrimary,
             )
@@ -98,7 +100,7 @@ fun TvTopBar(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (updateAction != null) 6.dp else 10.dp),
         ) {
             TopNavTab.entries.forEach { tab ->
                 val isSelected = tab == selectedTab
@@ -119,15 +121,17 @@ fun TvTopBar(
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = if (updateAction != null) 10.dp else 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        if (updateAction == null) {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelLarge,
@@ -166,19 +170,25 @@ fun TvTopBar(
                         contentDescription = "Refresh catalog",
                         modifier = Modifier.size(18.dp),
                     )
-                    Text(
-                        text = if (isRefreshing) "Syncing..." else "Refresh",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
+                    if (updateAction == null) {
+                        Text(
+                            text = if (isRefreshing) "Syncing..." else BuildConfig.PPV_ACTION_REFRESH,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = TimeFormatters.formatCurrentClock(),
-                style = MaterialTheme.typography.labelLarge,
-                color = TvTextSecondary,
-            )
+            if (updateAction != null) {
+                updateAction()
+            } else {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = TimeFormatters.formatCurrentClock(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TvTextSecondary,
+                )
+            }
         }
     }
 }

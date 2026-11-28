@@ -1,0 +1,12 @@
+{
+  "name": "ppvst-roku",
+  "private": true,
+  "scripts": {
+    "check": "bsc --project bsconfig.json",
+    "test": "node tests/run.cjs"
+  },
+  "devDependencies": {
+    "@rokucommunity/brs": "0.47.6",
+    "brighterscript": "0.73.8"
+  }
+}

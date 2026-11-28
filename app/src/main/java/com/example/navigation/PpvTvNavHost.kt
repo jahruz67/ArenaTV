@@ -31,6 +31,9 @@ import com.example.ui.categories.CategoriesScreen
 import com.example.ui.channels.ChannelsScreen
 import com.example.ui.components.TopNavTab
 import com.example.ui.components.TvTopBar
+import com.example.ui.components.AppUpdateAction
+import com.example.ui.components.AppUpdateInstaller
+import com.example.updates.AppUpdateViewModel
 import com.example.ui.events.EventDetailScreen
 import com.example.ui.favorites.FavoritesScreen
 import com.example.ui.home.CatalogUiState
@@ -52,6 +55,9 @@ fun PpvTvNavHost(
     )
     val catalogState by homeViewModel.uiState.collectAsStateWithLifecycle()
     val selectedCategoryId by homeViewModel.selectedCategoryId.collectAsStateWithLifecycle()
+    val updateViewModel: AppUpdateViewModel = viewModel()
+    val updateState by updateViewModel.state.collectAsStateWithLifecycle()
+    AppUpdateInstaller(updateState, updateViewModel)
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -100,6 +106,9 @@ fun PpvTvNavHost(
                     isRefreshing = isRefreshing,
                     onSelectTab = { tab -> activeTab = tab },
                     onRefresh = { homeViewModel.loadCatalog(forceRefresh = true) },
+                    updateAction = if (updateState.visible) {
+                        { AppUpdateAction(updateState, updateViewModel::update) }
+                    } else null,
                 )
 
                 when (activeTab) {

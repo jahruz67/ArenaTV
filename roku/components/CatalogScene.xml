@@ -1,13 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="CatalogScene" extends="Scene">
     <script type="text/brightscript" uri="pkg:/source/catalog.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Browse.brs" />
     <script type="text/brightscript" uri="pkg:/components/CatalogScene.brs" />
     <children>
-        <Label translation="[64,36]" width="700" height="52" text="PPV.st TV" font="font:LargeBoldSystemFont" color="0xFF2D55FF" />
-        <Label id="status" translation="[64,98]" width="1152" height="46" text="Loading events..." wrap="true" font="font:SmallSystemFont" color="0x94A3B8FF" />
-        <RowList id="rows" translation="[64,162]" itemComponentName="EventCard" numRows="2" itemSize="[1152,248]" itemSpacing="[0,20]" rowItemSize="[[352,220]]" rowItemSpacing="[[24,0]]" showRowLabel="[true]" rowLabelColor="0xF8FAFCFF" rowFocusAnimationStyle="floatingFocus" />
-        <Label translation="[64,682]" width="1152" height="28" text="Arrow keys: browse     OK: choose source     *: settings / refresh     Back: return" font="font:SmallSystemFont" color="0x94A3B8FF" />
+        <Rectangle width="1280" height="88" color="{{theme.background}}" />
+        <Poster translation="[64,46]" width="10" height="10" uri="pkg:/images/ui/dot.png" blendColor="{{theme.primary}}" />
+        <Label translation="[86,30]" width="136" height="44" text="{{app.brand}}" color="{{theme.textPrimary}}">
+            <Font role="font" uri="pkg:/fonts/space_grotesk.ttf" size="30" />
+        </Label>
+        <Poster translation="[210,40]" width="38" height="25" uri="pkg:/images/ui/badge.png" blendColor="{{theme.secondary}}" loadDisplayMode="scaleToFill" />
+        <Label translation="[210,40]" width="38" height="25" text="TV" horizAlign="center" vertAlign="center" color="{{theme.onSecondary}}">
+            <Font role="font" uri="pkg:/fonts/jetbrains_mono.ttf" size="14" />
+        </Label>
+        <Group id="navigation" translation="[288,30]" />
+        <Label id="clock" translation="[1146,40]" width="70" height="26" horizAlign="right" color="{{theme.textSecondary}}">
+            <Font role="font" uri="pkg:/fonts/jetbrains_mono.ttf" size="16" />
+        </Label>
+        <Group id="hero" translation="[64,108]">
+            <Poster width="1152" height="252" uri="pkg:/images/event-fallback.jpg" loadDisplayMode="scaleToZoom" />
+            <Poster id="heroPoster" width="1152" height="252" loadDisplayMode="scaleToZoom" />
+            <Poster width="1152" height="252" uri="pkg:/images/ui/hero-shade.png" />
+            <Poster width="1152" height="252" uri="pkg:/images/ui/hero-mask.png" />
+            <Poster id="heroBadge" translation="[28,22]" width="104" height="28" uri="pkg:/images/ui/badge.png" blendColor="{{theme.secondary}}" loadDisplayMode="scaleToFill" />
+            <Label id="heroStatus" translation="[28,22]" width="104" height="28" text="DISCOVER" horizAlign="center" vertAlign="center" color="{{theme.onSecondary}}">
+                <Font role="font" uri="pkg:/fonts/jetbrains_mono.ttf" size="13" />
+            </Label>
+            <Label id="heroCategory" translation="[146,22]" width="700" height="28" text="SPORTS. LIVE. TOGETHER." color="{{theme.secondary}}" vertAlign="center">
+                <Font role="font" uri="pkg:/fonts/inter.ttf" size="16" />
+            </Label>
+            <Label id="heroTitle" translation="[28,62]" width="720" height="86" text="Your next front-row seat." wrap="true" maxLines="2" color="{{theme.textPrimary}}">
+                <Font role="font" uri="pkg:/fonts/space_grotesk.ttf" size="32" />
+            </Label>
+            <Label id="heroMeta" translation="[28,150]" width="760" height="26" text="Loading the latest events and 24/7 channels..." color="{{theme.textSecondary}}">
+                <Font role="font" uri="pkg:/fonts/inter.ttf" size="17" />
+            </Label>
+            <NavPill id="watchButton" translation="[28,190]" width="166" text="{{action.watch}}" accent="true" visible="false" />
+            <NavPill id="infoButton" translation="[208,190]" width="180" text="{{action.info}}" active="true" visible="false" />
+        </Group>
+        <RowList id="rows" translation="[64,386]" itemComponentName="EventCard" numRows="1" itemSize="[1152,272]" itemSpacing="[0,24]" rowItemSize="[[320,236]]" rowItemSpacing="[[22,0]]" rowLabelOffset="[[0,10]]" showRowLabel="[true]" showRowCounter="[true]" rowLabelColor="{{theme.textPrimary}}" rowFocusAnimationStyle="floatingFocus" vertFocusAnimationStyle="fixedFocus" drawFocusFeedback="false">
+            <Font role="rowLabelFont" uri="pkg:/fonts/space_grotesk.ttf" size="23" />
+        </RowList>
+        <Group id="emptyState" translation="[64,420]">
+            <Label id="emptyTitle" width="1152" height="40" text="Finding your next broadcast..." color="{{theme.textPrimary}}">
+                <Font role="font" uri="pkg:/fonts/space_grotesk.ttf" size="25" />
+            </Label>
+            <Label id="emptyHint" translation="[0,48]" width="1000" height="60" text="You can open Settings while events load." wrap="true" color="{{theme.textSecondary}}">
+                <Font role="font" uri="pkg:/fonts/inter.ttf" size="18" />
+            </Label>
+        </Group>
+        <Rectangle translation="[64,674]" width="1152" height="1" color="{{theme.border}}" />
+        <Label id="status" translation="[64,686]" width="650" height="22" text="Loading events..." color="{{theme.textSecondary}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="13" />
+        </Label>
+        <Label translation="[744,686]" width="472" height="22" text="UP: navigation    OK: select    *: settings    Back: return" horizAlign="right" color="{{theme.textMuted}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="12" />
+        </Label>
         <Timer id="refreshTimer" duration="90" repeat="true" />
+        <Timer id="clockTimer" duration="30" repeat="true" />
         <Video id="video" width="1280" height="720" visible="false" />
     </children>
 </component>

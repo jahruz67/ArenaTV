@@ -5,11 +5,19 @@
 -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="file" path="updates/" />
+        <exclude domain="external" path="Download/updates/" />
+        <exclude domain="sharedpref" path="app_updates.xml" />
         <!-- TODO: Use <include> and <exclude> to control what is backed up.
         <include .../>
         <exclude .../>
         -->
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="updates/" />
+        <exclude domain="external" path="Download/updates/" />
+        <exclude domain="sharedpref" path="app_updates.xml" />
+    </device-transfer>
     <!--
     <device-transfer>
         <include .../>

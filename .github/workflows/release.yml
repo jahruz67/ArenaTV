@@ -1,0 +1,129 @@
+name: Release Roku and Android
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-releases
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+      app_name: ${{ steps.version.outputs.app_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Generate the next app version automatically
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 tools/project_config.py
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name' > "$RUNNER_TEMP/app-versions.txt"
+          git tag --list >> "$RUNNER_TEMP/app-versions.txt"
+          version="$(python3 tools/release_version.py --existing "$RUNNER_TEMP/app-versions.txt")"
+          tag="v$version"
+          commit="$(git rev-parse HEAD)"
+          {
+            echo "tag=$tag"
+            echo "version=$version"
+            echo "commit=$commit"
+            echo "app_name=$(python3 tools/project_config.py --get app.name)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Building $tag automatically" >> "$GITHUB_STEP_SUMMARY"
+
+  android:
+    needs: prepare
+    uses: ./.github/workflows/android-build.yml
+    with:
+      release_version: ${{ needs.prepare.outputs.version }}
+
+  roku:
+    needs: prepare
+    uses: ./.github/workflows/roku-build.yml
+    with:
+      release_version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, android, roku]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+      RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+      APP_NAME: ${{ needs.prepare.outputs.app_name }}
+    steps:
+      - name: Download signed Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: ppvst-tv-release-apk
+          path: incoming/android
+      - name: Download Roku sideload ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: ppvst-roku-channel
+          path: incoming/roku
+      - name: Prepare versioned release downloads
+        run: |
+          mkdir -p release
+          cp incoming/android/app-release.apk "release/ppvst-tv-$RELEASE_TAG.apk"
+          cp incoming/roku/ppvst-roku.zip "release/ppvst-roku-$RELEASE_TAG.zip"
+          cd release
+          sha256sum "ppvst-tv-$RELEASE_TAG.apk" "ppvst-roku-$RELEASE_TAG.zip" > SHA256SUMS.txt
+      - name: Write installation notes
+        run: |
+          cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          Download the APK for Android TV, or the ZIP for Roku.
+
+          **Android TV:** sideload the APK using your usual installer. It uses the
+          same signing certificate as this repository's existing APK builds.
+          Future releases appear as an Update button in the Android app's top
+          bar. Select it to download and open Android's install prompt. Android
+          may ask you to allow installs from this app once.
+
+          **Roku:** enable developer mode, open the Roku's IP address in a browser,
+          sign in as `rokudev`, and upload the ZIP without extracting it. Choose
+          Install or Replace. This replaces any other developer-sideloaded app.
+
+          **Roku playback:** start the Docker bridge on your computer with
+          `docker compose -f roku/bridge/compose.yml up -d --build`. Open Settings
+          in the Roku app and enter `http://YOUR_COMPUTER_IP:3003` as the playback
+          bridge address. Keep the computer awake. Docker and the bridge do not
+          automatically start at boot when installed with the Debian installer.
+
+          The version and tag were generated automatically. Both apps use the
+          API settings, branding, navigation labels, and theme in
+          `shared/app.properties`. `SHA256SUMS.txt` contains hashes
+          of both downloads.
+          EOF
+      - name: Upload both apps, then publish the release
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" != true ]]; then
+              echo 'This run already published its release; the downloads are available.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            gh release upload "$RELEASE_TAG" release/* --clobber
+            gh release edit "$RELEASE_TAG" --title "$APP_NAME $RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$RELEASE_TAG" release/* --draft \
+              --target "$RELEASE_COMMIT" --title "$APP_NAME $RELEASE_TAG" \
+              --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+          gh release edit "$RELEASE_TAG" --draft=false

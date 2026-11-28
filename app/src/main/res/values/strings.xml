@@ -1,18 +1,10 @@
 <resources>
-    <string name="app_name">PPV.st TV</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_categories">Categories</string>
-    <string name="nav_channels">24/7 TV</string>
-    <string name="nav_favorites">Favorites</string>
-    <string name="nav_search">Search</string>
     <string name="section_live_now">Live Now</string>
     <string name="section_upcoming">Upcoming Events</string>
     <string name="section_channels">24/7 Channels</string>
     <string name="section_categories">Sports Categories</string>
     <string name="section_favorites">Favorites</string>
-    <string name="action_refresh">Refresh</string>
     <string name="action_retry">Retry</string>
-    <string name="action_watch_now">Watch Now</string>
     <string name="action_change_source">Change Source</string>
     <string name="action_back_to_event">Back to Event</string>
     <string name="action_favorite">Add to Favorites</string>

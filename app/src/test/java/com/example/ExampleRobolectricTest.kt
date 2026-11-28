@@ -1,11 +1,16 @@
 package com.example
 
 import android.content.Context
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +27,10 @@ import com.example.domain.usecase.EventCatalogMapper
 import com.example.preferences.UserPreferencesDataStore
 import com.example.ui.components.TopNavTab
 import com.example.ui.components.TvTopBar
+import com.example.ui.components.AppUpdateAction
+import com.example.updates.AppRelease
+import com.example.updates.UpdatePhase
+import com.example.updates.UpdateUiState
 import com.example.ui.events.EventDetailScreen
 import com.example.ui.home.CatalogUiState
 import com.example.ui.home.HomeScreen
@@ -47,9 +56,58 @@ class ExampleRobolectricTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun `app name matches PPV_st TV`() {
+    fun `update button is hidden without a newer release`() {
+        composeTestRule.setContent { PpvTvTheme { AppUpdateAction(UpdateUiState()) {} } }
+        composeTestRule.onNodeWithTag("app_update_button").assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `update button can be activated with the TV remote`() {
+        var clicked = false
+        val release = AppRelease("9.0.0", 9_000_000, "https://example.com/app.apk", 1024)
+        composeTestRule.setContent {
+            PpvTvTheme {
+                AppUpdateAction(UpdateUiState(release)) { clicked = true }
+            }
+        }
+        composeTestRule.onNodeWithTag("app_update_button").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.onNodeWithTag("app_update_button").performKeyInput { pressKey(Key.DirectionCenter) }
+        composeTestRule.runOnIdle { assertTrue(clicked) }
+    }
+
+    @Test
+    fun `update button shows download progress without starting a second download`() {
+        val release = AppRelease("9.0.0", 9_000_000, "https://example.com/app.apk", 1024)
+        composeTestRule.setContent {
+            PpvTvTheme { AppUpdateAction(UpdateUiState(release, UpdatePhase.DOWNLOADING, 43)) {} }
+        }
+        composeTestRule.onNodeWithText("Downloading 43%").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("app_update_button").assertIsNotEnabled()
+    }
+
+    @Test
+    fun `update progress fits in the top bar on an HD television`() {
+        val release = AppRelease("9.0.0", 9_000_000, "https://example.com/app.apk", 1024)
+        composeTestRule.setContent {
+            PpvTvTheme {
+                TvTopBar(
+                    TopNavTab.HOME, false, {}, {},
+                    modifier = Modifier.width(960.dp).testTag("test_top_bar"),
+                    updateAction = { AppUpdateAction(UpdateUiState(release, UpdatePhase.DOWNLOADING, 100)) {} },
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("app_update_button").assertIsDisplayed()
+        val button = composeTestRule.onNodeWithTag("app_update_button").fetchSemanticsNode().boundsInRoot
+        val bar = composeTestRule.onNodeWithTag("test_top_bar").fetchSemanticsNode().boundsInRoot
+        assertTrue(button.left >= bar.left && button.right <= bar.right)
+    }
+
+    @Test
+    fun `app name matches shared configuration`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals("PPV.st TV", context.getString(R.string.app_name))
+        assertEquals(BuildConfig.PPV_APP_NAME, context.getString(R.string.app_name))
     }
 
     @Test

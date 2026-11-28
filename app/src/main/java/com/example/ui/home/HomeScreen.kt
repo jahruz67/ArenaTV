@@ -52,6 +52,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.BuildConfig
 import com.example.domain.models.EventStatus
 import com.example.domain.models.SportCategory
 import com.example.domain.models.SportEvent
@@ -350,7 +351,7 @@ private fun FeaturedHeroBanner(
                     onClick = onViewDetails,
                     modifier = Modifier.testTag("hero_details_button"),
                 ) {
-                    Text(text = "Sources & Info")
+                    Text(text = BuildConfig.PPV_ACTION_INFO)
                 }
             }
         }

@@ -1,12 +1,12 @@
-title=PPV.st TV
-major_version=1
-minor_version=0
-build_version=0
+title={{app.name}}
+major_version={{version.major}}
+minor_version={{version.minor}}
+build_version={{version.patch}}
 ui_resolutions=hd
 mm_icon_focus_hd=pkg:/images/channel-icon.png
 mm_icon_focus_fhd=pkg:/images/channel-icon.png
 splash_screen_sd=pkg:/images/splash.png
 splash_screen_hd=pkg:/images/splash.png
 splash_screen_fhd=pkg:/images/splash.png
-splash_color=#0B111E
+splash_color={{theme.background}}
 splash_min_time=0

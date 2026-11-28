@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="NavPill" extends="Group">
+    <interface>
+        <field id="text" type="string" alias="label.text" />
+        <field id="width" type="float" value="118" onChange="updateStyle" />
+        <field id="active" type="boolean" value="false" onChange="updateStyle" />
+        <field id="highlighted" type="boolean" value="false" onChange="updateStyle" />
+        <field id="accent" type="boolean" value="false" onChange="updateStyle" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/NavPill.brs" />
+    <children>
+        <Poster id="surface" width="118" height="44" uri="pkg:/images/ui/pill.png" loadDisplayMode="scaleToFill" />
+        <Poster id="outline" width="118" height="44" uri="pkg:/images/ui/pill-focus.png" loadDisplayMode="scaleToFill" opacity="0" />
+        <Label id="label" width="118" height="44" horizAlign="center" vertAlign="center" color="{{theme.textSecondary}}">
+            <Font role="font" uri="pkg:/fonts/inter.ttf" size="17" />
+        </Label>
+    </children>
+</component>

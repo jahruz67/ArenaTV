@@ -45,7 +45,12 @@ sub loadCatalog()
             return
         end if
     end if
-    m.top.result = PpvMapCatalog(data)
+    ' A malformed event must report an error without suspending the app's UI.
+    try
+        m.top.result = PpvMapCatalog(data)
+    catch error
+        failCatalog("Unable to read the event schedule. " + PpvText(error.message) + " Press * for settings or retry.")
+    end try
 end sub
 
 sub failCatalog(message as string)
